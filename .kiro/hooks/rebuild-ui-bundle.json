@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rebuild UI bundle",
+      "trigger": "PostFileSave",
+      "description": "Kiro Crew loads the committed ui/dist/index.mjs and an install has no build step, so every save under ui/src rebuilds the bundle at once. Runs Vite through node directly, so it works where npm is not on the hook's PATH.",
+      "matcher": "ui[\\\\/]src[\\\\/].*\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "node node_modules/vite/bin/vite.js build --config ui/vite.config.mjs --logLevel warn",
+        "timeout": 120
+      }
+    }
+  ]
+}

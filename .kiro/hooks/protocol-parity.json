@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Protocol parity",
+      "trigger": "PostFileSave",
+      "description": "When the harness's copy of the ScreenLink protocol changes, checks it against @screenlink/core and runs the protocol and real-room tests.",
+      "matcher": "harness[\\\\/]protocol\\.mjs$",
+      "action": {
+        "type": "agent",
+        "prompt": "harness/protocol.mjs (the harness's copy of the ScreenLink protocol v1) was just saved. Keep it faithful:\n1. If ../screenlink/packages/screenlink-core/src/schema exists, compare manifest.ts, events.ts, primitives.ts and codec.ts with harness/protocol.mjs: every message type, notice code, field, bound and refinement must match, and objects must stay strict. Note the ScreenLink commit you compared against in the file's header comment.\n2. Run `npx vitest run test/protocol.test.mjs test/real-room.test.mjs test/harness.integration.test.mjs` and fix what broke. Never loosen a schema to make a test pass.\n3. Report in two or three lines what changed and the test result."
+      }
+    }
+  ]
+}

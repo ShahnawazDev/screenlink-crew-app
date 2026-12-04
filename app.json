@@ -1,0 +1,53 @@
+{
+  "name": "screenlink-chaos-harness",
+  "version": "0.1.0",
+  "displayName": "ScreenLink Protocol Chaos Harness",
+  "description": "Chaos-test a live ScreenLink room (Couch Arena, Stage Pulse, or any ScreenLink app) from the Kiro Crew dashboard. Simulated phones join the room over WebRTC, then drop and rejoin in bursts, go silent, hand their seat to a second connection and send duplicate vote packets, while ten protocol checks and latency bounds turn into a live pass/fail health report. An agent and a reusable skill run the same harness from chat.",
+  "author": "Shahnawaz",
+  "license": "MIT",
+  "minKiroCrewVersion": "0.13.0",
+  "tags": ["screenlink", "testing", "chaos", "webrtc", "protocol", "multiplayer"],
+  "highlights": [
+    "Simulated phones join a real ScreenLink room through the same pairing server and WebRTC data channels real phones use",
+    "Randomized, replayable chaos: link drops, drop/rejoin bursts, room-wide blips, silent stalls and seat takeovers",
+    "Duplicate POLL_VOTE, CARD_VOTE and QA_UPVOTE packets, judged for exactly-once counting",
+    "Ten protocol checks plus heartbeat and rejoin latency bounds, live on the dashboard",
+    "Agent and skill run the same harness from chat; their runs show up on the dashboard too",
+    "No account, no API key: the phones use PeerJS's free public broker, as ScreenLink apps do"
+  ],
+  "defaultEnabled": false,
+  "platform": {
+    "os": ["macos", "linux", "windows"]
+  },
+  "iconPath": "assets/icon.png",
+  "agents": ["agents/screenlink-chaos.json"],
+  "skills": ["skills/screenlink-chaos"],
+  "permissions": {
+    "api": ["/apps/screenlink-chaos-harness/api"],
+    "network": true,
+    "storage": true
+  },
+  "backend": {
+    "entryPoint": "backend/server.mjs",
+    "type": "node",
+    "port": "auto",
+    "healthCheck": "/health"
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/screenlink-chaos-harness",
+        "label": "Chaos Harness",
+        "icon": "Activity"
+      }
+    ]
+  },
+  "useCases": [
+    "Before a talk or a game night, prove a ScreenLink room survives flaky phones: drops, rejoins, duplicate votes and stalls, with a pass/fail report.",
+    "After changing ScreenLink's room code or protocol, run the same seeded chaos plan again and compare the reports."
+  ],
+  "configuration": [
+    "Open a ScreenLink app's host screen (Couch Arena or Stage Pulse), type its room code into the Chaos Harness page and start a run. No account is needed; the backend needs Node.js 22 or newer and internet access to the public PeerJS broker."
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "screenlink-chaos-harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kiro Crew app: chaos-tests a live ScreenLink room with simulated phones and shows a pass/fail protocol health dashboard.",
+  "license": "MIT",
+  "author": "Shahnawaz",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "chaos": "node bin/chaos.mjs",
+    "dev:backend": "node backend/server.mjs --dev",
+    "build:ui": "vite build --config ui/vite.config.mjs",
+    "typecheck": "tsc -p ui/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test && npm run build:ui"
+  },
+  "dependencies": {
+    "werift": "0.29.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.11",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.1",
+    "fast-check": "4.11.0",
+    "jsdom": "31.0.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

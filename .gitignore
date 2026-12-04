@@ -1,0 +1,19 @@
+node_modules/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+npm-debug.log*
+
+# Run reports from local runs (`npm run dev:backend`, `--save-dir data`). Inside Kiro Crew they
+# live in the app's data directory, never in this folder.
+data/
+
+# State Kiro Crew writes into an installed copy of an app.
+.app_secret
+installed.json
+app-crons.json
+
+# ui/dist is NOT ignored: the dashboard loads the committed bundle, and an install has no build step.
