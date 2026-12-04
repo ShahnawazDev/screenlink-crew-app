@@ -49,7 +49,7 @@ The app is not in the Kiro Crew App Store yet, so it installs from this reposito
 
 ### Run a chaos test
 
-1. Open the ScreenLink app's host screen (Couch Arena or Stage Pulse) in its own browser window and keep it visible. Browsers slow down timers in hidden tabs, which the harness would report as a slow host.
+1. Open the ScreenLink app's host screen (Couch Arena or Stage Pulse) in its own browser window and keep it visible. Browsers slow down timers in hidden tabs, which the harness would report as a slow host. No ScreenLink checkout? Use the live demo: [Stage Pulse](https://screenlink-stage-pulse.vercel.app) or [Couch Arena](https://screenlink-couch-arena.vercel.app).
 2. Open **Chaos Harness**. The first time, the page is the run form and a "No chaos runs yet" note:
 
    ![The first visit to the Chaos Harness page: the New chaos run form with Stage Pulse selected, empty room code, 8 phones, 60 seconds, Rowdy, an empty presenter link field, and a disabled Start chaos run button that says "Type the room code shown on the big screen"](docs/media/first-run.png)
