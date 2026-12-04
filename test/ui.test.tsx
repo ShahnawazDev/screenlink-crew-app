@@ -73,7 +73,8 @@ describe('the chaos harness page', () => {
     expect(await screen.findByText('Protocol health')).toBeTruthy()
     for (const check of finished.checks) expect(screen.getByText(check.title)).toBeTruthy()
     expect(screen.getByText('Recent runs')).toBeTruthy()
-    expect(screen.getByText(/^Heartbeat p95 \(bound/)).toBeTruthy()
+    expect(screen.getByText('Heartbeat p95')).toBeTruthy()
+    expect(screen.getByText(/^Bounds: heartbeat p95 250 ms/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Start chaos run' })).toBeTruthy()
     expect(finished.verdict).toBe('pass')
     expect(screen.getAllByText('Pass').length).toBeGreaterThan(1)
@@ -146,5 +147,8 @@ describe('format helpers', () => {
   it('writes a headline a person can read', () => {
     expect(headline(finished)).toMatch(/All \d+ checks passed/)
     expect(headline({ ...finished, verdict: 'error', phase: 'error', error: 'No host.' })).toBe('No host.')
+    const t = Date.now()
+    expect(headline({ ...live, chaosEndsAt: t + 12_000 }, t)).toBe('12s of chaos left. No check has failed so far.')
+    expect(headline({ ...live, counts: { ...live.counts, fail: 1 }, chaosEndsAt: t + 1_000 }, t)).toBe('1s of chaos left. 1 check failing so far.')
   })
 })

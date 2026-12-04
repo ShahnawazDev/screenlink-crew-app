@@ -33,10 +33,13 @@ export function RunForm({
   defaults,
   busy,
   onStart,
+  compact = false,
 }: {
   defaults: Defaults
   busy: boolean
   onStart: (req: StartRequest) => void
+  /** Beside a report: the person has run one before, so the long explanations step aside. */
+  compact?: boolean
 }) {
   const saved = loadSaved()
   const appKeys = Object.keys(defaults.apps)
@@ -131,7 +134,7 @@ export function RunForm({
             placeholder="e.g. CDKRX"
             autoComplete="off"
             spellCheck={false}
-            aria-describedby="slch-room-hint"
+            aria-describedby={compact ? undefined : 'slch-room-hint'}
           />
         </label>
         <label className="slch-field">
@@ -159,29 +162,34 @@ export function RunForm({
             collapse={false}
           />
         </div>
-        <p className="slch-hint slch-field is-wide" id="slch-room-hint">
-          {known
-            ? `${known.label} holds ${known.seats} seats; phones past that get ROOM_FULL, which the run expects. `
-            : ''}
-          Keep the host screen visible in its own window: browsers slow down timers in hidden tabs.
-        </p>
+        {compact ? null : (
+          <p className="slch-hint slch-field is-wide" id="slch-room-hint">
+            {known
+              ? `${known.label} holds ${known.seats} seats; phones past that get ROOM_FULL, which the run expects. `
+              : ''}
+            Keep the host screen visible in its own window: browsers slow down timers in hidden tabs.
+          </p>
+        )}
         {slug === 'stage-pulse' ? (
           <label className="slch-field is-wide">
             <span className="slch-label">Presenter link (optional)</span>
             <Input
               value={presenterLink}
               onChange={(e) => setPresenterLink(e.target.value)}
-              placeholder="paste the presenter phone's link to let the harness open a poll and Q&A"
+              placeholder="lets the harness open a poll and Q&A itself"
               autoComplete="off"
               spellCheck={false}
             />
-            <span className="slch-hint">
-              On the Stage Pulse screen, choose Open Presenter Phone and copy the address of the window it opens. Without it,
-              press P (poll) and Q (Q&A) on the big screen during the run so the duplicate-vote check has ballots to test.
-            </span>
+            {compact ? null : (
+              <span className="slch-hint">
+                On the Stage Pulse screen, choose Open Presenter Phone and copy the address of the window it opens. Without
+                it, press P (poll) and Q (Q&A) on the big screen during the run so the duplicate-vote check has ballots to
+                test.
+              </span>
+            )}
           </label>
         ) : null}
-        {slug === 'couch-arena' ? (
+        {slug === 'couch-arena' && !compact ? (
           <p className="slch-hint slch-field is-wide">
             Couch Arena opens its vote after each 45-second race. The phones pick colors and ready up on their own, so run for
             at least 75 seconds to reach a vote.

@@ -102,6 +102,8 @@ var PHASE_WORDS = {
 	abandoned: "Abandoned"
 };
 var phaseWords = (p) => PHASE_WORDS[p] ?? p;
+/** "1 phone", "3 phones". */
+var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "12 ms", "1.4 s", or "-" when there is no sample. */
 function ms(v) {
 	if (v === null || v === void 0 || !Number.isFinite(v)) return "-";
@@ -127,8 +129,11 @@ function whenText(epochMs, now = Date.now()) {
 function headline(r, now = Date.now()) {
 	if (r.verdict === "error") return r.error ?? "The run could not start.";
 	if (isLive(r)) {
+		const failing = r.counts.fail === 0 ? "No check has failed so far." : `${plural(r.counts.fail, "check")} failing so far.`;
+		if (r.phase === "connecting") return `Phones are joining room ${r.room}.`;
+		if (r.phase === "settling") return `Chaos over: every phone reconnects and must show the latest controller. ${failing}`;
 		const left = secondsLeft(r, now);
-		return `${phaseWords(r.phase)}${left !== null ? `, ${left}s left` : ""}. ${r.counts.fail} failing so far.`;
+		return `${left !== null ? `${left}s of chaos left. ` : ""}${failing}`;
 	}
 	const { pass, fail, skip } = r.counts;
 	if (r.verdict === "stopped") return `Stopped early: ${pass} passed, ${fail} failed, ${skip + r.counts.pending} not reached.`;
@@ -279,29 +284,29 @@ function MetricsCard({ report }) {
 			className: "slch-stats",
 			children: [
 				/* @__PURE__ */ jsx(StatCard, {
-					label: `Heartbeat p95 (bound ${ms(b.rttP95Ms)})`,
+					label: "Heartbeat p95",
 					value: ms(m.rtt.p95),
 					accent: true,
-					title: `${m.rtt.count} heartbeats`
+					title: `Over ${plural(m.rtt.count, "heartbeat")}`
 				}),
 				/* @__PURE__ */ jsx(StatCard, {
-					label: `Heartbeat max (bound ${ms(b.rttMaxMs)})`,
+					label: "Heartbeat max",
 					value: ms(m.rtt.max)
 				}),
 				/* @__PURE__ */ jsx(StatCard, {
-					label: `Rejoin p95 (bound ${ms(b.rejoinP95Ms)})`,
+					label: "Rejoin p95",
 					value: ms(m.rejoin.p95),
-					title: `${m.rejoin.count} rejoins`
+					title: `Over ${plural(m.rejoin.count, "rejoin")}`
 				}),
 				/* @__PURE__ */ jsx(StatCard, {
 					label: "Links dropped",
 					value: k.drops ?? 0,
-					title: `${k.bursts ?? 0} bursts, ${k.blips ?? 0} room-wide blips`
+					title: `${plural(k.bursts ?? 0, "burst")}, ${plural(k.blips ?? 0, "room-wide blip")}`
 				}),
 				/* @__PURE__ */ jsx(StatCard, {
-					label: "Duplicate vote packets",
+					label: "Duplicate votes",
 					value: k.duplicatePackets ?? 0,
-					title: `${m.votes.judged} ballots judged`
+					title: `Repeated vote packets, over ${plural(m.votes.judged, "ballot")}`
 				}),
 				/* @__PURE__ */ jsx(StatCard, {
 					label: "Packets out / in",
@@ -313,17 +318,26 @@ function MetricsCard({ report }) {
 			className: "slch-hint",
 			style: { marginTop: 10 },
 			children: [
-				k.stalls ?? 0,
-				" stalls, ",
-				k.takeovers ?? 0,
-				" seat takeovers, ",
-				k.rejoins ?? 0,
-				" rejoins, ",
-				k.questions ?? 0,
-				" Q&A questions.",
+				"Bounds: heartbeat p95 ",
+				ms(b.rttP95Ms),
+				", max ",
+				ms(b.rttMaxMs),
+				"; rejoin p95 ",
+				ms(b.rejoinP95Ms),
+				".",
 				" ",
-				m.seats.full > 0 ? `${m.seats.full} phones were told the room is full. ` : "",
-				m.seats.failed > 0 ? `${m.seats.failed} phones could not connect. ` : ""
+				plural(k.stalls ?? 0, "stall"),
+				", ",
+				plural(k.takeovers ?? 0, "seat takeover"),
+				", ",
+				plural(k.rejoins ?? 0, "rejoin"),
+				",",
+				" ",
+				plural(k.questions ?? 0, "Q&A question"),
+				".",
+				" ",
+				m.seats.full > 0 ? `${plural(m.seats.full, "phone was", "phones were")} told the room is full. ` : "",
+				m.seats.failed > 0 ? `${plural(m.seats.failed, "phone")} could not connect. ` : ""
 			]
 		})
 	] });
@@ -333,6 +347,7 @@ function PhonesCard({ report }) {
 		className: "slch-phones",
 		children: report.phones.map((p) => /* @__PURE__ */ jsxs("div", {
 			className: "slch-phone",
+			title: `${plural(p.links, "connection")} opened`,
 			children: [
 				/* @__PURE__ */ jsxs("div", {
 					className: "slch-phone-name",
@@ -347,13 +362,7 @@ function PhonesCard({ report }) {
 				}),
 				/* @__PURE__ */ jsxs("div", {
 					className: "slch-phone-line",
-					children: [
-						p.drops,
-						" drops · ",
-						p.links,
-						" links",
-						p.rttMs !== null ? ` · ${ms(p.rttMs)}` : ""
-					]
+					children: [plural(p.drops, "drop"), p.rttMs !== null ? ` · ${ms(p.rttMs)}` : ""]
 				})
 			]
 		}, p.name))
@@ -449,7 +458,7 @@ var INTENSITY_LABEL = {
 		tooltip: "About 8 drops and 3 bursts per phone per minute"
 	}
 };
-function RunForm({ defaults, busy, onStart }) {
+function RunForm({ defaults, busy, onStart, compact = false }) {
 	const saved = loadSaved();
 	const appKeys = Object.keys(defaults.apps);
 	const [app, setApp] = useState(saved.app && (appKeys.includes(saved.app) || saved.app === OTHER) ? saved.app : appKeys[0] ?? OTHER);
@@ -552,7 +561,7 @@ function RunForm({ defaults, busy, onStart }) {
 					placeholder: "e.g. CDKRX",
 					autoComplete: "off",
 					spellCheck: false,
-					"aria-describedby": "slch-room-hint"
+					"aria-describedby": compact ? void 0 : "slch-room-hint"
 				})]
 			}),
 			/* @__PURE__ */ jsxs("label", {
@@ -598,7 +607,7 @@ function RunForm({ defaults, busy, onStart }) {
 					collapse: false
 				})]
 			}),
-			/* @__PURE__ */ jsxs("p", {
+			compact ? null : /* @__PURE__ */ jsxs("p", {
 				className: "slch-hint slch-field is-wide",
 				id: "slch-room-hint",
 				children: [known ? `${known.label} holds ${known.seats} seats; phones past that get ROOM_FULL, which the run expects. ` : "", "Keep the host screen visible in its own window: browsers slow down timers in hidden tabs."]
@@ -613,17 +622,17 @@ function RunForm({ defaults, busy, onStart }) {
 					/* @__PURE__ */ jsx(Input, {
 						value: presenterLink,
 						onChange: (e) => setPresenterLink(e.target.value),
-						placeholder: "paste the presenter phone's link to let the harness open a poll and Q&A",
+						placeholder: "lets the harness open a poll and Q&A itself",
 						autoComplete: "off",
 						spellCheck: false
 					}),
-					/* @__PURE__ */ jsx("span", {
+					compact ? null : /* @__PURE__ */ jsx("span", {
 						className: "slch-hint",
 						children: "On the Stage Pulse screen, choose Open Presenter Phone and copy the address of the window it opens. Without it, press P (poll) and Q (Q&A) on the big screen during the run so the duplicate-vote check has ballots to test."
 					})
 				]
 			}) : null,
-			slug === "couch-arena" ? /* @__PURE__ */ jsx("p", {
+			slug === "couch-arena" && !compact ? /* @__PURE__ */ jsx("p", {
 				className: "slch-hint slch-field is-wide",
 				children: "Couch Arena opens its vote after each 45-second race. The phones pick colors and ready up on their own, so run for at least 75 seconds to reach a vote."
 			}) : null,
@@ -912,28 +921,34 @@ function ChaosHarnessPage() {
 					children: "Loading…"
 				}) : /* @__PURE__ */ jsxs("div", {
 					className: `slch-grid${report ? " is-split" : ""}`,
-					children: [/* @__PURE__ */ jsxs("div", {
+					children: [/* @__PURE__ */ jsx("div", {
 						className: "slch-stack",
-						children: [current ? null : /* @__PURE__ */ jsx(RunForm, {
-							defaults: status.defaults,
-							busy: starting,
-							onStart: start
-						}), report ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(VerdictCard, {
+						children: report ? /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(VerdictCard, {
 							report,
 							now,
 							onStop: stop,
 							stopping
-						}), /* @__PURE__ */ jsx(ChecksCard, { report })] }) : /* @__PURE__ */ jsx(EmptyState, {
+						}), /* @__PURE__ */ jsx(ChecksCard, { report })] }) : /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(RunForm, {
+							defaults: status.defaults,
+							busy: starting,
+							onStart: start
+						}), /* @__PURE__ */ jsx(EmptyState, {
 							icon: /* @__PURE__ */ jsx("span", {
 								"aria-hidden": "true",
 								children: "👻"
 							}),
 							title: "No chaos runs yet",
 							subtitle: "Open Couch Arena or Stage Pulse, read the room code off the big screen, and start a run above."
-						})]
+						})] })
 					}), report ? /* @__PURE__ */ jsxs("div", {
 						className: "slch-stack",
 						children: [
+							current ? null : /* @__PURE__ */ jsx(RunForm, {
+								defaults: status.defaults,
+								busy: starting,
+								onStart: start,
+								compact: true
+							}),
 							/* @__PURE__ */ jsx(MetricsCard, { report }),
 							/* @__PURE__ */ jsx(PhonesCard, { report }),
 							/* @__PURE__ */ jsx(EventsCard, { report }),

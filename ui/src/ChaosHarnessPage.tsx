@@ -147,24 +147,29 @@ export default function ChaosHarnessPage() {
         {!status ? (
           loadError ? null : <p className="slch-muted">Loading…</p>
         ) : (
+          // With a report on screen, the report leads (left) and the form for the next run sits at the
+          // top of the right column, so the verdict and checks are above the fold on a laptop.
           <div className={`slch-grid${report ? ' is-split' : ''}`}>
             <div className="slch-stack">
-              {current ? null : <RunForm defaults={status.defaults} busy={starting} onStart={start} />}
               {report ? (
                 <>
                   <VerdictCard report={report} now={now} onStop={stop} stopping={stopping} />
                   <ChecksCard report={report} />
                 </>
               ) : (
-                <EmptyState
-                  icon={<span aria-hidden="true">👻</span>}
-                  title="No chaos runs yet"
-                  subtitle="Open Couch Arena or Stage Pulse, read the room code off the big screen, and start a run above."
-                />
+                <>
+                  <RunForm defaults={status.defaults} busy={starting} onStart={start} />
+                  <EmptyState
+                    icon={<span aria-hidden="true">👻</span>}
+                    title="No chaos runs yet"
+                    subtitle="Open Couch Arena or Stage Pulse, read the room code off the big screen, and start a run above."
+                  />
+                </>
               )}
             </div>
             {report ? (
               <div className="slch-stack">
+                {current ? null : <RunForm defaults={status.defaults} busy={starting} onStart={start} compact />}
                 <MetricsCard report={report} />
                 <PhonesCard report={report} />
                 <EventsCard report={report} />

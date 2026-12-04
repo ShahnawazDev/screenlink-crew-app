@@ -32,6 +32,9 @@ const PHASE_WORDS: Record<Phase, string> = {
 }
 export const phaseWords = (p: Phase): string => PHASE_WORDS[p] ?? p
 
+/** "1 phone", "3 phones". */
+export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
+
 /** "12 ms", "1.4 s", or "-" when there is no sample. */
 export function ms(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '-'
@@ -61,8 +64,12 @@ export function whenText(epochMs: number, now = Date.now()): string {
 export function headline(r: Report, now = Date.now()): string {
   if (r.verdict === 'error') return r.error ?? 'The run could not start.'
   if (isLive(r)) {
+    // The phase itself is the big word above this line, so this says what is happening in it.
+    const failing = r.counts.fail === 0 ? 'No check has failed so far.' : `${plural(r.counts.fail, 'check')} failing so far.`
+    if (r.phase === 'connecting') return `Phones are joining room ${r.room}.`
+    if (r.phase === 'settling') return `Chaos over: every phone reconnects and must show the latest controller. ${failing}`
     const left = secondsLeft(r, now)
-    return `${phaseWords(r.phase)}${left !== null ? `, ${left}s left` : ''}. ${r.counts.fail} failing so far.`
+    return `${left !== null ? `${left}s of chaos left. ` : ''}${failing}`
   }
   const { pass, fail, skip } = r.counts
   if (r.verdict === 'stopped') return `Stopped early: ${pass} passed, ${fail} failed, ${skip + r.counts.pending} not reached.`

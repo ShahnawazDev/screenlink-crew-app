@@ -9,6 +9,7 @@ import {
   ms,
   offset,
   phaseWords,
+  plural,
   whenText,
 } from './format'
 import type { Check, Report, RunSummary } from './types'
@@ -123,18 +124,21 @@ export function MetricsCard({ report }: { report: Report }) {
   return (
     <Card>
       <CardTitle>Latency and chaos</CardTitle>
+      {/* The host's StatCard upper-cases its label, so labels stay short; the bounds go in the line below. */}
       <div className="slch-stats">
-        <StatCard label={`Heartbeat p95 (bound ${ms(b.rttP95Ms)})`} value={ms(m.rtt.p95)} accent title={`${m.rtt.count} heartbeats`} />
-        <StatCard label={`Heartbeat max (bound ${ms(b.rttMaxMs)})`} value={ms(m.rtt.max)} />
-        <StatCard label={`Rejoin p95 (bound ${ms(b.rejoinP95Ms)})`} value={ms(m.rejoin.p95)} title={`${m.rejoin.count} rejoins`} />
-        <StatCard label="Links dropped" value={k.drops ?? 0} title={`${k.bursts ?? 0} bursts, ${k.blips ?? 0} room-wide blips`} />
-        <StatCard label="Duplicate vote packets" value={k.duplicatePackets ?? 0} title={`${m.votes.judged} ballots judged`} />
+        <StatCard label="Heartbeat p95" value={ms(m.rtt.p95)} accent title={`Over ${plural(m.rtt.count, 'heartbeat')}`} />
+        <StatCard label="Heartbeat max" value={ms(m.rtt.max)} />
+        <StatCard label="Rejoin p95" value={ms(m.rejoin.p95)} title={`Over ${plural(m.rejoin.count, 'rejoin')}`} />
+        <StatCard label="Links dropped" value={k.drops ?? 0} title={`${plural(k.bursts ?? 0, 'burst')}, ${plural(k.blips ?? 0, 'room-wide blip')}`} />
+        <StatCard label="Duplicate votes" value={k.duplicatePackets ?? 0} title={`Repeated vote packets, over ${plural(m.votes.judged, 'ballot')}`} />
         <StatCard label="Packets out / in" value={`${k.packetsOut ?? 0} / ${k.packetsIn ?? 0}`} />
       </div>
       <p className="slch-hint" style={{ marginTop: 10 }}>
-        {k.stalls ?? 0} stalls, {k.takeovers ?? 0} seat takeovers, {k.rejoins ?? 0} rejoins, {k.questions ?? 0} Q&A questions.{' '}
-        {m.seats.full > 0 ? `${m.seats.full} phones were told the room is full. ` : ''}
-        {m.seats.failed > 0 ? `${m.seats.failed} phones could not connect. ` : ''}
+        Bounds: heartbeat p95 {ms(b.rttP95Ms)}, max {ms(b.rttMaxMs)}; rejoin p95 {ms(b.rejoinP95Ms)}.{' '}
+        {plural(k.stalls ?? 0, 'stall')}, {plural(k.takeovers ?? 0, 'seat takeover')}, {plural(k.rejoins ?? 0, 'rejoin')},{' '}
+        {plural(k.questions ?? 0, 'Q&A question')}.{' '}
+        {m.seats.full > 0 ? `${plural(m.seats.full, 'phone was', 'phones were')} told the room is full. ` : ''}
+        {m.seats.failed > 0 ? `${plural(m.seats.failed, 'phone')} could not connect. ` : ''}
       </p>
     </Card>
   )
@@ -146,7 +150,7 @@ export function PhonesCard({ report }: { report: Report }) {
       <CardTitle>Simulated phones</CardTitle>
       <div className="slch-phones">
         {report.phones.map((p) => (
-          <div className="slch-phone" key={p.name}>
+          <div className="slch-phone" key={p.name} title={`${plural(p.links, 'connection')} opened`}>
             <div className="slch-phone-name">
               <span className={`slch-dot is-${STATUS_DOT[p.status] ?? 'muted'}`} aria-hidden="true" />
               {p.name}
@@ -156,7 +160,8 @@ export function PhonesCard({ report }: { report: Report }) {
               {p.mode ? ` · ${p.mode} r${p.revision}` : ''}
             </div>
             <div className="slch-phone-line">
-              {p.drops} drops · {p.links} links{p.rttMs !== null ? ` · ${ms(p.rttMs)}` : ''}
+              {plural(p.drops, 'drop')}
+              {p.rttMs !== null ? ` · ${ms(p.rttMs)}` : ''}
             </div>
           </div>
         ))}

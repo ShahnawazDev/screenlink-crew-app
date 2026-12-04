@@ -6,6 +6,11 @@ A [Kiro Crew](https://kiro.dev/docs/crew/apps/) app that chaos-tests a live [Scr
 
 **Get started:** run `kirocrew app install https://github.com/ShahnawazDev/screenlink-crew-app.git`, then turn on **ScreenLink Protocol Chaos Harness** under **Apps → Library**.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/chaos-harness-dark.png">
+  <img src="docs/media/chaos-harness-light.png" alt="The Chaos Harness page after a Stage Pulse run: a green Pass verdict, all ten protocol checks marked Pass, the form for the next run, and latency cards showing a heartbeat p95 of 8 ms and a rejoin p95 of 889 ms over 78 rejoins">
+</picture>
+
 ## The problem it solves
 
 You are about to run a talk with Stage Pulse, or a game night with Couch Arena, and the phones in the room will misbehave: Wi-Fi drops, a phone hops from Wi-Fi to mobile data, someone reloads the page, someone double-taps a vote. ScreenLink promises that a phone coming back keeps its seat, that a vote counts once however many times it arrives, and that every phone ends up on the controller the big screen is showing. Checking those promises by hand takes a pile of phones and a lot of airplane-mode toggling, and you still cannot see whether a repeated vote was counted twice. This app does it with up to 40 simulated phones in about a minute, and tells you which promise broke, on which phone, and when.
@@ -16,13 +21,21 @@ You are about to run a talk with Stage Pulse, or a game night with Couch Arena, 
 
 Open your Stage Pulse deck, read the room code off the screen, and start a 60-second run with the presenter link pasted in. The harness's presenter phone opens a poll, closes it, opens Q&A and closes it, while eight audience phones vote, ask questions, upvote, drop out and come back. A green **Pass** means the room kept every phone in its seat and counted every vote once under the abuse.
 
+![A Stage Pulse run in progress: "Injecting chaos, 36s of chaos left", seven checks already passing and three still watching, a grid of nine simulated phones (some reconnecting, one stalled) and an event log of drops and rejoins](docs/media/stage-pulse-live.png)
+
 ### 2. Check that a Couch Arena match survives a flaky couch
 
 Start a 90-second run against the Couch Arena lobby. Four phones pick colours, ready up and race, losing their connection every few seconds; after the 45-second race they vote on the next modifier with duplicate packets. The report shows whether rejoining racers kept their seat, whether the vote counted each racer once, and how long a rejoin took.
 
+![A finished Couch Arena run: Pass, 55 rejoins every one back in the same seat, 12 vote packets on 4 ballots each counted once, 53 links dropped](docs/media/couch-arena-report.png)
+
 ### 3. Catch a regression after changing ScreenLink's room code
 
 You changed how the room handles reconnects. Ask the `screenlink-chaos` agent in chat to test the room; it runs the harness, the run appears live on the Chaos Harness page, and the agent explains each failing check and where in the room code to look. After your fix, it replays the same chaos plan from the seed the report printed.
+
+![A run started from the command line, the way the agent starts one, shown on the page as "started by the agent or CLI": Fail, with "Heartbeat round trip within bounds" failing because p95 7.9 ms is over a 2 ms bound](docs/media/cli-run-failing-check.png)
+
+In this picture the heartbeat bound was set to 2 ms on purpose (`--rtt-p95 2`), so one check fails and you can see how a failure reads: the check, what the host did, and the bound it broke.
 
 ## How to use it
 
@@ -37,7 +50,10 @@ The app is not in the Kiro Crew App Store yet, so it installs from this reposito
 ### Run a chaos test
 
 1. Open the ScreenLink app's host screen (Couch Arena or Stage Pulse) in its own browser window and keep it visible. Browsers slow down timers in hidden tabs, which the harness would report as a slow host.
-2. Open **Chaos Harness**.
+2. Open **Chaos Harness**. The first time, the page is the run form and a "No chaos runs yet" note:
+
+   ![The first visit to the Chaos Harness page: the New chaos run form with Stage Pulse selected, empty room code, 8 phones, 60 seconds, Rowdy, an empty presenter link field, and a disabled Start chaos run button that says "Type the room code shown on the big screen"](docs/media/first-run.png)
+
 3. Under **New chaos run**, choose the **ScreenLink app** (**Stage Pulse**, **Couch Arena**, or **Other app** with its name), type the **Room code** from the big screen, and pick **Phones**, **Chaos for (seconds)** and a **Chaos level** (**Gentle**, **Rowdy** or **Brutal**).
 4. For Stage Pulse, paste the **Presenter link** so the harness can open a poll and Q&A itself: on the Stage Pulse screen choose **Open Presenter Phone** and copy the address of the window it opens. Without it, press **P** (poll) and **Q** (Q&A) on the big screen during the run.
 5. Select **Start chaos run**. The page now shows the run live: the verdict, each check as it is proven or broken, latency, every simulated phone, and the event log. **Stop run** ends it early.
@@ -70,6 +86,8 @@ A check that had nothing to test shows **Skipped** and says why, for example whe
 - The harness tests the room's protocol behaviour as a phone sees it. It does not look at the host's screen, and it is not a load test of the pairing server.
 - It only connects to the room you name. It never changes the host's settings or files.
 
+About the pictures: they were taken from a throwaway Kiro Crew 0.14.1 gateway on Windows, with this app installed from this repository. Every run in them was real, against the Stage Pulse and Couch Arena host screens from the ScreenLink repository's dev servers; the numbers are from those runs.
+
 ### Your data
 
 - Reports are kept on this machine in Kiro Crew's data folder for the app (`~/.kiro/crew/apps/screenlink-chaos-harness/data/runs/`), the newest 30 runs.
@@ -101,6 +119,7 @@ agents/screenlink-chaos.json             the ACP agent
 skills/screenlink-chaos/SKILL.md         the reusable skill, with scripts/chaos.mjs as its launcher
 ui/src/                   dashboard page (React 18, host SDK components); ui/dist/index.mjs is committed
 test/                     Vitest: unit, property-based (fast-check), integration, backend and UI tests
+docs/media/               README screenshots (1600 px PNG)
 .kiro/                    steering, the spec this app was built from, and hooks
 ```
 
